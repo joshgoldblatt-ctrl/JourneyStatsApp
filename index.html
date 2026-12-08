@@ -1,12 +1,30 @@
 <!--
 ================================================================================
   App:          LaGuardia Navigate Journeys Analyzer
-  Version:      2.2
-  Released:     June 10, 2026
+  Version:      2.3
+  Released:     December 8, 2026
   Developed by: Josh Goldblatt using Claude
 ================================================================================
   CHANGELOG (most recent first)
 --------------------------------------------------------------------------------
+  v2.3  2026-12-08
+    - Restyled to the LaGuardia mono design (IBM Plex Sans / Mono, light-gray
+      page with white bordered panels, square corners, no shadows, light and
+      dark themes, outline title icon). Visual change only: no calculation,
+      section-order or CSV changes. The flat file is identical to v2.2.
+    - Header now follows the standard layout: app name with icon, purpose
+      line, and a Version / Released / Developed by box at the right.
+    - Emoji and arrow glyphs removed from the buttons and the upload area.
+    - Sentence case for labels: the small all-caps labels are now sentence
+      case, and the overview group headings read "Major / program journeys"
+      and "Universal journeys".
+    - Color now carries meaning only: the "Complete" and "In progress" step
+      chips keep green and blue with their text labels; metric numbers that
+      were teal or blue are now ink.
+    - Overview column headings now wrap onto two lines so all seven columns
+      fit on a laptop screen without sideways scrolling.
+    - PDF always prints on white with the light palette, including when the
+      screen is in dark mode. Print layout is otherwise as in v2.2.
   v2.2  2026-06-10
     - PDF output now starts directly with the overview table. The app header
       (title, subtitle, version box) and the "Universal journeys detected"
@@ -110,613 +128,248 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LaGuardia Navigate Journeys Analyzer v2.2</title>
+<title>LaGuardia Navigate Journeys Analyzer v2.3</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --blue: #378ADD;
-    --blue-dark: #185FA5;
-    --blue-light: #E6F1FB;
-    --blue-mid: #85B7EB;
-    --teal: #0F6E56;
-    --teal-light: #E1F5EE;
-    --teal-mid: #5DCAA5;
-    --gray-bg: #F7F6F2;
-    --gray-border: rgba(0,0,0,0.1);
-    --gray-text: #888780;
-    --text: #1a1a1a;
-    --text-secondary: #5F5E5A;
-    --radius: 10px;
-    --radius-sm: 6px;
+/* ============================================================================
+   DESIGN TOKENS (LaGuardia mono). Light values in :root; dark blocks redefine.
+   ========================================================================== */
+:root{
+  --page:#ebebe9;
+  --paper:#ffffff;
+  --wash:#f4f4f3;
+  --ink:#141414;
+  --muted:#5c5c5a;
+  --faint:#8a8a87;
+  --line:#d6d6d3;
+  --line-strong:#8a8a87;
+  --key:#0b5c7a;
+  --key-soft:#e3eef2;
+  --ok:#2f6b45;      --ok-soft:#e3efe7;
+  --warn:#7a5a0c;    --warn-soft:#f1ede1;
+  --danger:#9a2f22;  --danger-soft:#f4e3e0;
+  --font-body:"IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --page:#0e0e0e; --paper:#151515; --wash:#1f1f1f; --ink:#ededeb; --muted:#a3a3a0; --faint:#7c7c79;
+    --line:#363634; --line-strong:#6e6e6b; --key:#7cc4de; --key-soft:#16303a;
+    --ok:#8fcaa3; --ok-soft:#17281d; --warn:#e2cf8f; --warn-soft:#2b2718;
+    --danger:#eba195; --danger-soft:#331b17;
   }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#0e0e0e; --paper:#151515; --wash:#1f1f1f; --ink:#ededeb; --muted:#a3a3a0; --faint:#7c7c79;
+  --line:#363634; --line-strong:#6e6e6b; --key:#7cc4de; --key-soft:#16303a;
+  --ok:#8fcaa3; --ok-soft:#17281d; --warn:#e2cf8f; --warn-soft:#2b2718;
+  --danger:#eba195; --danger-soft:#331b17;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;background:var(--page)}
+body{background:var(--page);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;min-height:100vh}
+.page-wrap{max-width:1120px;margin:0 auto;padding:32px 20px 64px}
+:focus-visible{outline:2px solid var(--key);outline-offset:2px}
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+/* ---------- Header ---------- */
+header{margin-bottom:28px}
+.brand-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:20px}
+h1{font-size:30px;font-weight:600;line-height:1.15;text-wrap:balance;display:flex;align-items:center;gap:10px}
+h1 .title-icon{flex:0 0 auto;width:28px;height:28px;color:var(--ink)}
+.subtitle{color:var(--muted);margin-top:8px;max-width:64ch}
+.meta-box{font-size:12.5px;color:var(--muted);line-height:1.7;display:grid;grid-template-columns:auto auto;gap:0 10px}
+.meta-box b{color:var(--ink);font-weight:600;text-align:right}
+.meta-box span{white-space:nowrap}
 
+/* ---------- Upload area ---------- */
+#drop-zone{background:var(--paper);border:1px dashed var(--line-strong);padding:32px 24px;text-align:center;cursor:pointer;margin-bottom:28px}
+#drop-zone:hover,#drop-zone.hover{background:var(--wash);border-color:var(--ink)}
+#drop-zone input{display:none}
+.upload-icon{display:block;width:28px;height:28px;margin:0 auto 10px;color:var(--muted)}
+.upload-label{font-size:14px;color:var(--muted)}
+.upload-label span{color:var(--key);text-decoration:underline;cursor:pointer}
+#file-name{font-family:var(--font-mono);font-size:12px;color:var(--faint);margin-top:8px}
+
+#results{display:none}
+
+/* ---------- Buttons ---------- */
+.action-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}
+.btn{font-family:var(--font-body);font-size:13px;font-weight:600;line-height:1.2;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border:1px solid var(--ink);border-radius:0}
+.btn-primary{background:var(--ink);color:var(--paper)}
+.btn-secondary{background:none;color:var(--ink)}
+.btn-secondary:hover{background:var(--wash)}
+
+/* ---------- Journey card ---------- */
+.journey-block{background:var(--paper);border:1px solid var(--line-strong);margin-bottom:28px;overflow:hidden}
+.journey-header{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--wash);display:flex;align-items:center;gap:10px}
+.journey-accent{width:3px;height:22px;background:var(--ink);flex-shrink:0}
+.journey-title{font-size:16px;font-weight:600}
+
+.metric-row{display:flex;gap:0;border-bottom:1px solid var(--line)}
+.metric-card{flex:1;padding:14px 16px;border-right:1px solid var(--line)}
+.metric-card:last-child{border-right:none}
+.metric-label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.metric-value{font-size:30px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.metric-pct{font-size:12.5px;color:var(--muted);margin-top:3px}
+
+/* ---------- Overview ---------- */
+.overview-block{background:var(--paper);border:1px solid var(--line-strong);padding:16px;margin-bottom:28px;overflow:hidden}
+.overview-title{font-size:15px;font-weight:600;margin-bottom:12px}
+.overview-scroll{overflow-x:auto}
+table.overview{width:100%;border-collapse:collapse;font-size:13.5px}
+table.overview th{text-align:left;font-weight:600;font-size:12px;color:var(--muted);padding:7px 10px;border-bottom:1px solid var(--line-strong);background:var(--wash);vertical-align:bottom;line-height:1.3}
+table.overview th.num{text-align:right;min-width:92px}
+table.overview td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.overview tr:last-child td{border-bottom:none}
+table.overview tr.total-row td{background:var(--wash);font-weight:600;border-top:1px solid var(--line-strong);border-bottom:none}
+table.overview td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ov-journey{color:var(--ink);font-weight:500}
+.ov-count{color:var(--ink)}
+.ov-pct{color:var(--muted);font-size:12px;margin-left:4px}
+
+/* Section header row inside the overview table (major / universal groups) */
+table.overview tr.section-row td{background:var(--wash);font-size:12px;font-weight:600;color:var(--muted);padding:7px 10px;border-bottom:1px solid var(--line)}
+/* Subtotal row for a group (lighter than the grand total) */
+table.overview tr.subtotal-row td{font-weight:600;font-style:italic;color:var(--muted);border-bottom:1px solid var(--line)}
+table.overview tr.subtotal-row td .ov-count{color:var(--muted)}
+/* Grand total row: unique students, deduplicated */
+table.overview tr.grand-total-row td{background:var(--wash);font-weight:600;border-top:2px solid var(--ink);border-bottom:none}
+.grand-total-note{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:12px;max-width:100ch}
+
+/* ---------- Universal-journey confirmation panel ---------- */
+.universal-panel{background:var(--paper);border:1px solid var(--line-strong);border-left:3px solid var(--ink);padding:14px 16px;margin-bottom:20px}
+.universal-panel-title{font-size:15px;font-weight:600;margin-bottom:6px}
+.universal-panel-desc{font-size:13.5px;color:var(--muted);line-height:1.55;margin-bottom:12px;max-width:100ch}
+.universal-options{display:flex;flex-direction:column;gap:7px;margin-bottom:4px}
+.universal-option{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--ink);cursor:pointer}
+.universal-option input{width:15px;height:15px;accent-color:var(--ink);cursor:pointer}
+.universal-option .opt-meta{color:var(--muted);font-size:12.5px}
+
+/* ---------- Steps-completed strip ---------- */
+.scorecard{display:flex;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--wash);align-items:center;flex-wrap:wrap;gap:20px}
+.scorecard-label{font-size:12px;font-weight:600;color:var(--muted);margin-right:8px;flex-shrink:0}
+.scorecard-items{display:flex;gap:20px;flex-wrap:wrap}
+.scorecard-item{display:flex;align-items:baseline;gap:6px}
+.scorecard-num{font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.scorecard-desc{font-size:12.5px;color:var(--muted)}
+.scorecard-divider{width:1px;height:18px;background:var(--line-strong);flex-shrink:0}
+
+/* ---------- Steps table ---------- */
+.steps-section{padding:16px}
+.steps-label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:10px}
+table.steps{width:100%;border-collapse:collapse;font-size:13.5px}
+table.steps th{text-align:left;font-weight:600;font-size:12px;color:var(--muted);padding:7px 10px;border-bottom:1px solid var(--line-strong);background:var(--wash)}
+table.steps th.num{text-align:right}
+table.steps td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.steps tr:last-child td{border-bottom:none}
+table.steps td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.step-name{font-weight:600;font-size:13.5px;color:var(--ink);margin-bottom:5px}
+.status-pills{display:flex;flex-wrap:wrap;gap:6px}
+/* Status chips: status colors only here, always with the status as text */
+.pill{font-size:12px;padding:2px 8px;border:1px solid var(--line);background:var(--wash);color:var(--muted);white-space:nowrap}
+.pill.complete{background:var(--ok-soft);color:var(--ok);border-color:transparent;font-weight:600}
+.pill.in-progress{background:var(--key-soft);color:var(--key);border-color:transparent;font-weight:600}
+.self-val{font-size:14px;font-weight:600;color:var(--ink)}
+.self-pct{font-size:12px;color:var(--muted);margin-top:2px}
+.self-zero{color:var(--faint);font-size:13px}
+
+/* ---------- Error message ---------- */
+.error-msg{font-size:13.5px;color:var(--danger);background:var(--danger-soft);border:1px solid var(--danger);padding:10px 14px;margin-bottom:16px;display:none}
+
+@media (max-width:720px){
+  .metric-row{flex-wrap:wrap}
+  .metric-card{flex:1 1 50%;border-bottom:1px solid var(--line)}
+}
+
+/* ---- Print / Save-as-PDF styles ---- */
+@media print {
+  @page {
+    size: landscape;
+    margin: 0.5in;
+  }
+  /* Paper is always white with the light palette, whatever the screen theme */
+  :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
+    color-scheme: light;
+    --page:#ffffff; --paper:#ffffff; --wash:#f4f4f3; --ink:#141414; --muted:#5c5c5a; --faint:#8a8a87;
+    --line:#d6d6d3; --line-strong:#8a8a87; --key:#0b5c7a; --key-soft:#e3eef2;
+    --ok:#2f6b45; --ok-soft:#e3efe7; --warn:#7a5a0c; --warn-soft:#f1ede1;
+    --danger:#9a2f22; --danger-soft:#f4e3e0;
+  }
+  html, body {
+    background: white !important;
+  }
   body {
-    font-family: 'Georgia', serif;
-    background: #F4F2EC;
-    color: var(--text);
-    min-height: 100vh;
-    padding: 2rem 1rem 4rem;
+    font-size: 11px;
   }
-
   .page-wrap {
-    max-width: 1100px;
-    margin: 0 auto;
+    max-width: 100% !important;
+    padding: 0 !important;
   }
-
-  header {
-    margin-bottom: 2.5rem;
-    border-bottom: 1px solid var(--gray-border);
-    padding-bottom: 1.5rem;
-  }
-
-  header h1 {
-    font-size: 1.75rem;
-    font-weight: normal;
-    letter-spacing: -0.02em;
-    color: var(--text);
-  }
-
-  header p {
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    margin-top: 0.35rem;
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-  }
-
-  .app-info {
-    margin-top: 1rem;
-    padding: 0.75rem 1rem;
-    background: var(--gray-bg);
-    border-left: 3px solid var(--blue-mid);
-    border-radius: var(--radius-sm);
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-    line-height: 1.55;
-  }
-
-  .app-info span {
-    color: var(--text);
-  }
-
-  #drop-zone {
-    background: white;
-    border: 1.5px dashed #C0BDB4;
-    border-radius: var(--radius);
-    padding: 2.5rem 2rem;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
-    margin-bottom: 2rem;
-  }
-
-  #drop-zone:hover, #drop-zone.hover {
-    border-color: var(--blue);
-    background: var(--blue-light);
-  }
-
-  #drop-zone input { display: none; }
-
-  .upload-arrow {
-    width: 36px; height: 36px;
-    background: var(--blue-light);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    margin: 0 auto 12px;
-    font-size: 18px;
-    color: var(--blue-dark);
-  }
-
-  .upload-label {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 14px;
-    color: var(--text-secondary);
-  }
-
-  .upload-label span {
-    color: var(--blue-dark);
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
-  #file-name {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 12px;
-    color: #B4B2A9;
-    margin-top: 8px;
-  }
-
-  #results { display: none; }
-
-  .journey-block {
-    background: white;
-    border-radius: var(--radius);
-    border: 1px solid var(--gray-border);
-    margin-bottom: 2rem;
-    overflow: hidden;
-  }
-
-  .journey-header {
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--gray-border);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .journey-accent {
-    width: 4px;
-    height: 28px;
-    background: var(--blue);
-    border-radius: 2px;
-    flex-shrink: 0;
-  }
-
-  .journey-title {
-    font-size: 1rem;
-    font-weight: normal;
-    letter-spacing: -0.01em;
-  }
-
-  .metric-row {
-    display: flex;
-    gap: 0;
-    border-bottom: 1px solid var(--gray-border);
-  }
-
-  .metric-card {
-    flex: 1;
-    padding: 1rem 1.25rem;
-    border-right: 1px solid var(--gray-border);
-  }
-
-  .metric-card:last-child { border-right: none; }
-
-  .metric-label {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-secondary);
-    margin-bottom: 6px;
-  }
-
-  .metric-value {
-    font-size: 1.6rem;
-    font-weight: normal;
-    letter-spacing: -0.02em;
-    line-height: 1;
-  }
-
-  .metric-pct {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 12px;
-    color: var(--text-secondary);
-    margin-top: 3px;
-  }
-
-  .metric-value.complete { color: var(--teal); }
-  .metric-pct.complete { color: var(--teal); }
-
-  .overview-block {
-    background: white;
-    border: 1px solid var(--gray-border);
-    border-radius: var(--radius);
-    padding: 1.25rem 1.25rem 1.5rem;
-    margin-bottom: 2rem;
-    overflow: hidden;
-  }
-
-  .overview-title {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-secondary);
-    margin-bottom: 0.85rem;
-  }
-
-  .overview-scroll {
-    overflow-x: auto;
-  }
-
-  table.overview {
-    width: 100%;
-    border-collapse: collapse;
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 13px;
-  }
-
-  table.overview th {
-    text-align: left;
-    font-weight: 500;
-    font-size: 11px;
-    color: var(--text-secondary);
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--gray-border);
-    background: #FAFAF7;
-    white-space: nowrap;
-  }
-
-  table.overview th.num { text-align: right; }
-
-  table.overview td {
-    padding: 10px;
-    border-bottom: 1px solid var(--gray-border);
-    vertical-align: middle;
-  }
-
-  table.overview tr:last-child td { border-bottom: none; }
-
-  table.overview tr.total-row td {
-    background: #FAFAF7;
-    font-weight: 600;
-    border-top: 1.5px solid var(--gray-border);
-    border-bottom: none;
-  }
-
-  table.overview td.num {
-    text-align: right;
-    white-space: nowrap;
-  }
-
-  .ov-journey {
-    color: var(--text);
-    font-weight: 500;
-  }
-
-  .ov-count {
-    color: var(--text);
-  }
-
-  .ov-pct {
-    color: var(--text-secondary);
-    font-size: 12px;
-    margin-left: 4px;
-  }
-
-  .ov-count.complete { color: var(--teal); }
-  .ov-count.student { color: var(--teal); }
-  .ov-count.staff { color: var(--blue-dark); }
-
-  /* Section header row inside the overview table (Major / Universal groups) */
-  table.overview tr.section-row td {
-    background: #EFF4FA;
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 10.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--blue-dark);
-    padding: 7px 10px;
-    border-bottom: 1px solid var(--gray-border);
-  }
-
-  /* Subtotal row for a group (lighter than the grand total) */
-  table.overview tr.subtotal-row td {
-    background: #FBFAF7;
-    font-weight: 600;
-    font-style: italic;
-    color: var(--text-secondary);
-    border-bottom: 1px solid var(--gray-border);
-  }
-  table.overview tr.subtotal-row td .ov-count { color: var(--text-secondary); }
-
-  /* Grand total row — unique students, deduplicated */
-  table.overview tr.grand-total-row td {
-    background: #F0EFEA;
-    font-weight: 700;
-    border-top: 2px solid var(--blue-dark);
-    border-bottom: none;
-  }
-
-  .grand-total-note {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 11px;
-    color: var(--text-secondary);
-    line-height: 1.5;
-    margin-top: 0.75rem;
-    padding-left: 2px;
-  }
-
-  /* Universal-journey confirmation panel */
+  /* Hide interactive chrome that has no meaning on paper */
+  #drop-zone,
+  .action-bar,
+  #file-name,
+  .error-msg,
+  header,
   .universal-panel {
-    background: var(--gray-bg);
-    border: 1px solid var(--gray-border);
-    border-left: 3px solid var(--blue-mid);
-    border-radius: var(--radius-sm);
-    padding: 1rem 1.15rem;
-    margin-bottom: 1.5rem;
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
+    display: none !important;
   }
-
-  .universal-panel-title {
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--blue-dark);
-    margin-bottom: 0.4rem;
+  .journey-block,
+  .overview-block {
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
   }
-
-  .universal-panel-desc {
-    font-size: 12.5px;
-    color: var(--text-secondary);
-    line-height: 1.55;
-    margin-bottom: 0.85rem;
+  /* Keep each journey block intact on one page where possible */
+  .journey-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
-
-  .universal-options {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    margin-bottom: 0.4rem;
+  /* The overview can break across pages if it's long, but keep rows intact */
+  table.overview tr,
+  table.steps tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
-
-  .universal-option {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    font-size: 13px;
-    color: var(--text);
-    cursor: pointer;
+  /* Tables render full width without horizontal scroll on paper */
+  .overview-scroll {
+    overflow-x: visible !important;
   }
-
-  .universal-option input {
-    width: 15px;
-    height: 15px;
-    accent-color: var(--blue-dark);
-    cursor: pointer;
+  table.overview {
+    width: 100% !important;
+    table-layout: auto;
   }
-
-  .universal-option .opt-meta {
-    color: var(--text-secondary);
-    font-size: 12px;
+  /* Tighten the overview so all 7 columns fit landscape width comfortably */
+  table.overview th,
+  table.overview td {
+    padding: 5px 7px;
+    font-size: 10px;
   }
-
-  .scorecard {
-    display: flex;
-    gap: 0;
-    padding: 0.9rem 1.25rem;
-    border-bottom: 1px solid var(--gray-border);
-    background: #FAFAF7;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1.25rem;
+  table.overview .ov-pct,
+  table.overview tr.section-row td {
+    font-size: 10px;
   }
-  .scorecard-label {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-secondary);
-    margin-right: 0.5rem;
-    flex-shrink: 0;
-  }
-  .scorecard-items { display: flex; gap: 1.25rem; flex-wrap: wrap; }
-  .scorecard-item { display: flex; align-items: baseline; gap: 6px; }
-  .scorecard-num {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--text);
-  }
-  .scorecard-num.student { color: var(--teal); }
-  .scorecard-num.staff { color: var(--blue-dark); }
-  .scorecard-desc {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 12px;
-    color: var(--text-secondary);
-  }
-  .scorecard-divider {
-    width: 1px; height: 18px;
-    background: var(--gray-border);
-    flex-shrink: 0;
-  }
-
-  .steps-section { padding: 1.25rem; }
-
-  .steps-label {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-secondary);
-    margin-bottom: 0.75rem;
-  }
-
-  table.steps {
-    width: 100%;
-    border-collapse: collapse;
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 13px;
-  }
-
-  table.steps th {
-    text-align: left;
-    font-weight: 500;
-    font-size: 11px;
-    color: var(--text-secondary);
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--gray-border);
-    background: #FAFAF7;
-  }
-
-  table.steps th.num { text-align: right; }
-
-  table.steps td {
-    padding: 9px 10px;
-    border-bottom: 1px solid rgba(0,0,0,0.05);
-    vertical-align: top;
-  }
-
-  table.steps tr:last-child td { border-bottom: none; }
-
-  table.steps td.num {
-    text-align: right;
-    white-space: nowrap;
-  }
-
-  .step-name {
-    font-weight: 500;
-    font-size: 13px;
-    color: var(--text);
-    margin-bottom: 5px;
-  }
-
-  .status-pills { display: flex; flex-wrap: wrap; gap: 4px; }
-
-  .pill {
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 20px;
-    border: 0.5px solid var(--gray-border);
-    background: var(--gray-bg);
-    color: var(--text-secondary);
-    white-space: nowrap;
-  }
-
-  .pill.complete {
-    background: var(--teal-light);
-    color: var(--teal);
-    border-color: var(--teal-mid);
-  }
-
-  .pill.in-progress {
-    background: var(--blue-light);
-    color: var(--blue-dark);
-    border-color: var(--blue-mid);
-  }
-
-  .self-val {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--teal);
-  }
-
-  .self-pct {
-    font-size: 11px;
-    color: var(--teal);
-    margin-top: 2px;
-  }
-
-  .self-zero { color: #C0BDB4; font-size: 13px; }
-
-  .action-bar {
-    display: flex;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-    margin-bottom: 2rem;
-  }
-
-  #download-btn, #pdf-btn {
-    padding: 10px 22px;
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 14px;
-    font-weight: 500;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    letter-spacing: 0.01em;
-    transition: background 0.15s, border-color 0.15s, color 0.15s;
-  }
-
-  #download-btn {
-    background: var(--blue);
-    color: white;
-    border: none;
-  }
-  #download-btn:hover { background: var(--blue-dark); }
-
-  #pdf-btn {
-    background: white;
-    color: var(--blue-dark);
-    border: 1px solid var(--blue-mid);
-  }
-  #pdf-btn:hover {
-    background: var(--blue-dark);
-    border-color: var(--blue-dark);
-    color: white;
-  }
-
-  .error-msg {
-    font-family: 'Helvetica Neue', Helvetica, sans-serif;
-    font-size: 13px;
-    color: #A32D2D;
-    background: #FCEBEB;
-    border: 0.5px solid #F09595;
-    border-radius: var(--radius-sm);
-    padding: 10px 14px;
-    margin-bottom: 1rem;
-    display: none;
-  }
-  /* ---- Print / Save-as-PDF styles ---- */
-  @media print {
-    @page {
-      size: landscape;
-      margin: 0.5in;
-    }
-    body {
-      background: white !important;
-      font-size: 11px;
-    }
-    .page-wrap {
-      max-width: 100% !important;
-    }
-    /* Hide interactive chrome that has no meaning on paper */
-    #drop-zone,
-    .action-bar,
-    #file-name,
-    .error-msg,
-    header,
-    .universal-panel {
-      display: none !important;
-    }
-    /* Flatten shadows/heavy fills to save ink and avoid render glitches */
-    .journey-block,
-    .overview-block {
-      box-shadow: none !important;
-      border: 1px solid #ccc !important;
-    }
-    /* Keep each journey block intact on one page where possible */
-    .journey-block {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    /* The overview can break across pages if it's long, but keep rows intact */
-    table.overview tr,
-    table.steps tr {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    /* Tables render full width without horizontal scroll on paper */
-    .overview-scroll {
-      overflow-x: visible !important;
-    }
-    table.overview {
-      width: 100% !important;
-      table-layout: auto;
-    }
-    /* Tighten the overview so all 7 columns fit landscape width comfortably */
-    table.overview th,
-    table.overview td {
-      padding: 5px 7px;
-      font-size: 10px;
-    }
-  }
+}
 </style>
 </head>
 <body>
 <div class="page-wrap">
 
   <header>
-    <h1>Navigate Journeys Analyzer App</h1>
-    <p>Upload a Journeys report CSV to view stats and download a flattened file.</p>
-    <div class="app-info">
-      <span>Version:</span> 2.2<br>
-      <span>Released:</span> June 10, 2026<br>
-      <span>Developed by:</span> Josh Goldblatt using Claude
+    <div class="brand-row">
+      <div>
+        <h1><span>Navigate Journeys Analyzer App</span><svg class="title-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2.25"/><circle cx="19" cy="5" r="2.25"/><path d="M7.25 19H14a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h6.75"/></svg></h1>
+        <p class="subtitle">Upload a Journeys report CSV to view stats and download a flattened file.</p>
+      </div>
+      <div class="meta-box">
+        <b>Version:</b><span>2.3</span>
+        <b>Released:</b><span>December 8, 2026</span>
+        <b>Developed by:</b><span>Josh Goldblatt using Claude</span>
+      </div>
     </div>
   </header>
 
@@ -725,7 +378,7 @@
     ondragover="handleDragOver(event)"
     ondragleave="handleDragLeave(event)"
     ondrop="handleDrop(event)">
-    <div class="upload-arrow">&#8681;</div>
+    <svg class="upload-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v5h16v-5"/></svg>
     <div class="upload-label">Drop your CSV here, or <span>browse</span></div>
     <div id="file-name">No file selected</div>
     <input type="file" id="file-input" accept=".csv" onchange="handleFile(this.files[0])">
@@ -735,8 +388,8 @@
 
   <div id="results">
     <div class="action-bar" id="action-bar" style="display:none;">
-      <button id="download-btn" onclick="downloadFlat()">&#8595; Download flat file</button>
-      <button id="pdf-btn" onclick="printReport()">&#128424; Save as PDF</button>
+      <button id="download-btn" class="btn btn-primary" onclick="downloadFlat()">Download flat file</button>
+      <button id="pdf-btn" class="btn btn-secondary" onclick="printReport()">Save as PDF</button>
     </div>
     <div id="stats-container"></div>
   </div>
@@ -1184,11 +837,11 @@
       // Grouped layout: Major/Program section + subtotal, Universal section + subtotal,
       // then a deduplicated unique-student grand total.
       if (majorRows.length > 0) {
-        bodyHTML += `<tr class="section-row"><td colspan="7">Major / Program Journeys</td></tr>`;
+        bodyHTML += `<tr class="section-row"><td colspan="7">Major / program journeys</td></tr>`;
         bodyHTML += majorRows.map(overviewRowHTML).join('');
         bodyHTML += totalsRowHTML('Subtotal — major / program', sumRows(majorRows), 'subtotal-row');
       }
-      bodyHTML += `<tr class="section-row"><td colspan="7">Universal Journeys</td></tr>`;
+      bodyHTML += `<tr class="section-row"><td colspan="7">Universal journeys</td></tr>`;
       bodyHTML += universalRows.map(overviewRowHTML).join('');
       bodyHTML += totalsRowHTML('Subtotal — universal', sumRows(universalRows), 'subtotal-row');
 
